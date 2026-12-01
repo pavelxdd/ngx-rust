@@ -670,17 +670,14 @@ fn input_buffer_views_distinguish_absent_invalid_and_control_buffers() {
         assert!(buffer.flags().flush);
     }
 
-    let mut reversed_end = memory_buffer(&bytes);
-    reversed_end.last = unsafe { reversed_end.pos.add(2) };
-    reversed_end.end = unsafe { reversed_end.pos.add(1) };
-    connection.buffer = &raw mut reversed_end;
-    reversed_end.set_temporary(1);
+    let mut stale_capacity = memory_buffer(&bytes);
+    stale_capacity.last = unsafe { stale_capacity.pos.add(2) };
+    stale_capacity.end = unsafe { stale_capacity.pos.add(1) };
+    connection.buffer = &raw mut stale_capacity;
+    stale_capacity.set_temporary(1);
     let connection_view =
         unsafe { ConnectionRef::from_raw(raw_connection(&mut connection)) }.unwrap();
-    assert!(matches!(
-        connection_view.buffer(),
-        Err(ConnectionError::Buffer(BufferError::InvalidMemoryRange))
-    ));
+    assert_eq!(connection_view.buffer().unwrap().unwrap().as_bytes(), b"ab");
 }
 
 #[test]
@@ -689,8 +686,8 @@ fn buffer_swap_rejects_invalid_scratch_without_changing_the_connection() {
     let mut original = memory_buffer(&bytes);
     let original_ptr = &raw mut original;
     let mut scratch = memory_buffer(&bytes);
-    scratch.last = unsafe { scratch.pos.add(2) };
-    scratch.end = unsafe { scratch.pos.add(1) };
+    scratch.pos = unsafe { scratch.pos.add(2) };
+    scratch.last = bytes.as_ptr().cast_mut();
     scratch.set_temporary(1);
     let mut connection = zeroed_connection();
     connection.buffer = original_ptr;

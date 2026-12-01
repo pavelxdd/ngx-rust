@@ -663,9 +663,6 @@ pub(crate) fn validate_native_buffer(buffer: &ngx_buf_t) -> Result<(), BufferErr
         if len > isize::MAX as usize {
             return Err(BufferError::InvalidMemoryRange);
         }
-        if buffer.temporary() != 0 && !buffer.end.is_null() && buffer.end < buffer.last {
-            return Err(BufferError::InvalidMemoryRange);
-        }
     }
     file_range(buffer)?;
     Ok(())
@@ -877,6 +874,7 @@ mod tests {
 
     #[test]
     fn native_temporary_buffer_without_capacity_exposes_visible_bytes() {
+        let mut stale = *b"old";
         let mut bytes = *b"header";
         let mut buffer: ngx_buf_t = unsafe { core::mem::zeroed() };
         buffer.pos = bytes.as_mut_ptr();
@@ -889,7 +887,14 @@ mod tests {
         let chain = unsafe { ChainRef::from_raw(&raw mut link) }.unwrap();
         assert_eq!(chain.iter().next().unwrap().unwrap().as_bytes(), b"header");
 
-        buffer.end = buffer.pos;
+        buffer.start = stale.as_mut_ptr();
+        buffer.end = unsafe { stale.as_mut_ptr().add(stale.len()) };
+        assert_eq!(buffer.size(), Ok(6));
+        assert!(matches!(buffer.kind(), Ok(BufferView::Memory(b"header"))));
+        let chain = unsafe { ChainRef::from_raw(&raw mut link) }.unwrap();
+        assert_eq!(chain.iter().next().unwrap().unwrap().as_bytes(), b"header");
+
+        buffer.pos = unsafe { buffer.last.add(1) };
         assert_eq!(buffer.size(), Err(BufferError::InvalidMemoryRange));
     }
 
