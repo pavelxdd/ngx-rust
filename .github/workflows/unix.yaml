@@ -22,30 +22,12 @@ env:
   NGINX_SOURCE_DIR: nginx
 
 jobs:
-  rust-version:
-    name: Minimal supported Rust version
-    outputs:
-      version: ${{ steps.read_version.outputs.msrv }}
-    runs-on: ubuntu-slim
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - id: read_version
-        run: |
-          awk -F '=' \
-            '/^rust-version[[:space:]]*=/ { gsub(/([" ]|#.*)/,"",$2); print ("msrv=" $2) }' \
-            Cargo.toml \
-          | tee -a "$GITHUB_OUTPUT"
-
   test:
-    needs: rust-version
-
     strategy:
       fail-fast: false
       matrix:
         runner:
           - ubuntu-latest
-        rust-version:
-          - stable
         nginx-ref:
           - master
           - stable-1.30
@@ -56,19 +38,11 @@ jobs:
         include:
           # minimal supported nginx version (Debian bookworm: 1.22.1)
           - runner: ubuntu-latest
-            rust-version: stable
             nginx-ref: stable-1.22
-            build: debug
-
-          # minimal supported Rust version
-          - runner: ubuntu-latest
-            rust-version: ${{ needs.rust-version.outputs.version }}
-            nginx-ref: stable-1.30
             build: debug
 
           # macOS
           - runner: macos-latest
-            rust-version: stable
             nginx-ref: stable-1.30
             build: debug
 
@@ -107,11 +81,9 @@ jobs:
           restore-keys: ${{ runner.os }}-nginx-
 
       - name: set up Rust toolchain
-        env:
-          toolchain: ${{ matrix.rust-version }}
         run: |
           rustup toolchain install --no-self-update --override --profile minimal \
-            --component 'rustfmt,clippy' $toolchain
+            --component 'rustfmt,clippy' stable
 
       - name: CPU count
         run: echo PARALLEL="-j $(getconf _NPROCESSORS_ONLN)" >> "$GITHUB_ENV"

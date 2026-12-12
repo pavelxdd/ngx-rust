@@ -17,7 +17,6 @@ exclude = [
 ]
 edition.workspace = true
 repository.workspace = true
-rust-version.workspace = true
 
 [dependencies]
 duct = "1.1.1"

@@ -5,7 +5,6 @@ publish = false
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-rust-version.workspace = true
 # https://github.com/dependabot/dependabot-core/issues/1156
 autobins = false
 
@@ -20,7 +19,7 @@ log = { version = "0.4.33", optional = true }
 aws-sign-v4 = "0.3.0"
 chrono = "0.4.45"
 http = "1.5.0"
-# use unicode-rs idna backend for lower MSRV and faster builds
+# use unicode-rs idna backend for faster builds
 idna_adapter = "=1.1.0"
 libc = "0.2.189"
 

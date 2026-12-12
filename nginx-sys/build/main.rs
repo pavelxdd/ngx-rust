@@ -199,12 +199,6 @@ fn generate_binding(nginx: &NginxSource) {
         env::var("OUT_DIR").expect("The required environment variable OUT_DIR was not set");
     let out_dir = PathBuf::from(out_dir);
 
-    // bindgen targets the latest known stable by default
-    let rust_target: bindgen::RustTarget = env::var("CARGO_PKG_RUST_VERSION")
-        .expect("rust-version set in Cargo.toml")
-        .parse()
-        .expect("rust-version is valid and supported by bindgen");
-
     // Functions that we need for macro and inline fn reimplementations in the nginx-sys itself.
     let macro_dependencies: &[_] = if env::var("CARGO_CFG_WINDOWS").is_ok() {
         &["SwitchToThread", "rand"]
@@ -230,7 +224,6 @@ fn generate_binding(nginx: &NginxSource) {
         .clang_macro_fallback()
         .clang_macro_fallback_build_dir(&out_dir)
         .layout_tests(false)
-        .rust_target(rust_target)
         .rust_edition(bindgen::RustEdition::Edition2024)
         .wrap_unsafe_ops(true)
         .use_core()

@@ -148,7 +148,6 @@ pub trait MutableBuffer: Buffer {
     /// its whole allocation available.
     fn capacity(&self) -> usize {
         let buf = self.as_ngx_buf();
-        // msrv(1.87.0): ptr::offset_from_unsigned()
         unsafe { (*buf).end.offset_from((*buf).last) as usize }
     }
 

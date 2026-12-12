@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Breaking changes
 
 - `allocator-api2` updated to 0.4.0
-- Edition 2024 and MSRV 1.85.0
+- Edition 2024 and support for the latest stable Rust only
 - HTTP and Stream bindings generation is now feature-controlled.
   HTTP remains enabled by default; Stream modules must explicitly enable
   `nginx-sys/stream` (#271).
