@@ -872,28 +872,35 @@ mod tests {
     }
 
     #[test]
-    fn native_temporary_buffer_without_capacity_exposes_visible_bytes() {
-        let mut stale = *b"old";
-        let mut bytes = *b"header";
+    fn native_temporary_buffer_exposes_visible_bytes_with_missing_or_stale_capacity() {
+        let mut storage = *b"oldheader";
+        let (preread, payload) = storage.split_at_mut(3);
         let mut buffer: ngx_buf_t = unsafe { core::mem::zeroed() };
-        buffer.pos = bytes.as_mut_ptr();
-        buffer.last = unsafe { buffer.pos.add(bytes.len()) };
+        let first = preread.as_mut_ptr_range();
+        buffer.pos = first.start;
+        buffer.last = first.end;
         buffer.set_temporary(1);
 
+        assert_eq!(buffer.size(), Ok(3));
+        assert!(matches!(buffer.kind(), Ok(BufferView::Memory(b"old"))));
+        let mut link = ngx_chain_t { buf: &raw mut buffer, next: ptr::null_mut() };
+        let chain = unsafe { ChainRef::from_raw(&raw mut link) }.unwrap();
+        assert_eq!(chain.iter().next().unwrap().unwrap().as_bytes(), b"old");
+
+        buffer.start = buffer.pos;
+        buffer.end = buffer.last;
+        buffer.consume(3).unwrap();
+
+        let next = payload.as_mut_ptr_range();
+        buffer.pos = next.start;
+        buffer.last = next.end;
         assert_eq!(buffer.size(), Ok(6));
         assert!(matches!(buffer.kind(), Ok(BufferView::Memory(b"header"))));
         let mut link = ngx_chain_t { buf: &raw mut buffer, next: ptr::null_mut() };
         let chain = unsafe { ChainRef::from_raw(&raw mut link) }.unwrap();
         assert_eq!(chain.iter().next().unwrap().unwrap().as_bytes(), b"header");
 
-        buffer.start = stale.as_mut_ptr();
-        buffer.end = unsafe { stale.as_mut_ptr().add(stale.len()) };
-        assert_eq!(buffer.size(), Ok(6));
-        assert!(matches!(buffer.kind(), Ok(BufferView::Memory(b"header"))));
-        let chain = unsafe { ChainRef::from_raw(&raw mut link) }.unwrap();
-        assert_eq!(chain.iter().next().unwrap().unwrap().as_bytes(), b"header");
-
-        buffer.pos = unsafe { buffer.last.add(1) };
+        mem::swap(&mut buffer.pos, &mut buffer.last);
         assert_eq!(buffer.size(), Err(BufferError::InvalidMemoryRange));
     }
 
